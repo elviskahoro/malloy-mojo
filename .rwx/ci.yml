@@ -70,3 +70,13 @@ tasks:
       mkdir -p build
       uv run mojo build -I src service/main.mojo -o build/malloy-mojo-service
       ./build/malloy-mojo-service
+
+  # The Mojo SDK against the real host binary (no Node on PATH).
+  - key: mojo-test
+    use: [host-binary, uv-install, gcc]
+    run: |
+      set -euo pipefail
+      uv sync --frozen
+      out="$(env PATH="$PATH" uv run mojo run -I src tests/test_runtime.mojo 2>&1)"
+      echo "$out"
+      echo "$out" | grep -qx ok

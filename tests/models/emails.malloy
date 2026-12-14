@@ -1,0 +1,3 @@
+source: emails is duckdb.table('emails') extend {
+  measure: n is count()
+}

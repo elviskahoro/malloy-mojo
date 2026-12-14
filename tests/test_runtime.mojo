@@ -1,0 +1,28 @@
+from malloy import Runtime
+
+
+def main() raises:
+    var rt = Runtime("build/malloy-host")
+
+    # dotted table name (the case that broke malloy-py)
+    var sql = rt.get_sql("tests/models/table_columns.malloy", "columns -> by_position")
+    if "FROM information_schema.columns" not in sql or "ORDER BY 5" not in sql:
+        raise Error("unexpected sql: " + sql)
+
+    # declared stub table with an aggregate
+    rt.declare_table("emails", [("message_id", "varchar"), ("direction", "varchar")])
+    sql = rt.get_sql("tests/models/emails.malloy", "emails -> { group_by: direction aggregate: n }")
+    if "COUNT(1)" not in sql:
+        raise Error("unexpected sql: " + sql)
+
+    # errors surface as raised errors; the host survives them
+    var failed = False
+    try:
+        _ = rt.get_sql("tests/models/emails.malloy", "emails -> { group_by: nope }")
+    except e:
+        failed = True
+    if not failed:
+        raise Error("expected a compile error")
+    _ = rt.get_sql("tests/models/table_columns.malloy", "columns -> by_position")
+    rt.close()
+    print("ok")

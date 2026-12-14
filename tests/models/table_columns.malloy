@@ -1,0 +1,9 @@
+// Column list of every Hotdata table, read by inbox/resend_live/hotdata_load.py so an
+// upsert can carry every column. `information_schema.columns` is the engine's own
+// catalog, so no stub table is needed to compile this.
+source: columns is duckdb.table('information_schema.columns') extend {
+  view: by_position is {
+    select: table_schema, table_name, column_name, data_type, ordinal_position
+    order_by: ordinal_position
+  }
+}
