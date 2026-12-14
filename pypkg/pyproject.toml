@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "malloy-mojo"
-version = "0.0.1"
+version = "0.0.2"
 description = "Compile Malloy to SQL: Mojo-built extension plus a bundled compiler host (no Node needed)"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 
 [tool.setuptools]
 packages = ["malloy_mojo"]
