@@ -1,11 +1,8 @@
 """Import the Mojo-built extension and compile through the host binary."""
 
-import sys
+import malloy_mojo
 
-sys.path.insert(0, "build")
-import malloy_mojo  # noqa: E402
-
-rt = malloy_mojo.Runtime().open("build/malloy-host")
+rt = malloy_mojo.Runtime().open()
 sql = rt.get_sql("tests/models/table_columns.malloy", "columns -> by_position")
 assert "FROM information_schema.columns" in sql, sql
 

@@ -58,9 +58,9 @@ struct PyRuntime(Defaultable, Movable, Writable):
 
 
 @export
-def PyInit_malloy_mojo() -> PythonObject:
+def PyInit__native() -> PythonObject:
     try:
-        var m = PythonModuleBuilder("malloy_mojo")
+        var m = PythonModuleBuilder("_native")
         _ = (
             m.add_type[PyRuntime]("Runtime")
             .def_init_defaultable[PyRuntime]()

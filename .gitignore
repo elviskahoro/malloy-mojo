@@ -3,3 +3,7 @@ build/
 node_modules/
 dist/
 dist-bundle/
+pypkg/malloy_mojo/*.so
+pypkg/malloy_mojo/malloy-host
+dist/
+*.egg-info/

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "malloy-mojo"
+version = "0.0.0"
+description = "Compile Malloy to SQL: Mojo-built extension plus a bundled compiler host (no Node needed)"
+requires-python = ">=3.12"
+
+[tool.setuptools]
+packages = ["malloy_mojo"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+malloy_mojo = ["_native.so", "malloy-host", "lib*.so"]
+
+[tool.distutils.bdist_wheel]
+plat-name = "manylinux_2_34_x86_64"
+python-tag = "py3"

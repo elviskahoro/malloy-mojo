@@ -81,14 +81,17 @@ tasks:
       echo "$out"
       echo "$out" | grep -qx ok
 
-  # The Python extension: built with Mojo, imported by plain Python, compiling
-  # through the host binary.
-  - key: python-module
+  # The wheel: Mojo extension + its runtime libs + the host binary. Installed into
+  # a clean venv with an empty environment (no Node, no Mojo) and used from Python.
+  - key: wheel
     use: [host-binary, uv-install, gcc]
     run: |
       set -euo pipefail
       uv sync --frozen
-      uv run mojo build -I src python/malloy_mojo.mojo --emit shared-lib -o build/malloy_mojo.so
-      out="$(uv run python tests/test_python_module.py 2>&1)"
+      ./scripts/build_wheel.sh
+      uv venv /tmp/clean
+      uv pip install --python /tmp/clean/bin/python dist/*.whl
+      cp tests/test_python_module.py /tmp/t.py
+      out="$(env -i PATH=/usr/bin:/bin /tmp/clean/bin/python /tmp/t.py 2>&1)"
       echo "$out"
       echo "$out" | grep -qx ok
