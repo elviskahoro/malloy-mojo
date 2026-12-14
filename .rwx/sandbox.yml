@@ -1,0 +1,44 @@
+# Persistent sandbox for `rwx sandbox exec -- <cmd>` (host tests, Mojo builds).
+# Docs: https://www.rwx.com/docs/sandboxes
+on:
+  cli:
+    init:
+      commit-sha: ${{ event.git.sha }}
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+tasks:
+  - key: code
+    call: git/clone 2.4.2
+    with:
+      preserve-git-dir: true
+      repository: https://github.com/elviskahoro/malloy-mojo.git
+      ref: ${{ init.commit-sha }}
+      github-token: ${{ github['elviskahoro'].token }}
+
+  - key: node
+    call: nodejs/install 1.2.1
+    with:
+      node-version-file: .node-version
+
+  - key: uv-install
+    call: ${{ run.dir }}/packages/uv.yml
+
+  - key: gcc
+    run: |
+      sudo apt-get update -qq
+      sudo apt-get install -y -qq gcc
+
+  - key: host-deps
+    use: [code, node]
+    run: cd host && npm ci --no-fund --no-audit
+
+  - key: mojo-deps
+    use: [code, uv-install, gcc]
+    run: uv sync --frozen
+
+  - key: sandbox
+    use: [host-deps, mojo-deps]
+    run: rwx-sandbox

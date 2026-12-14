@@ -3,10 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "type": "commonjs",
-  "scripts": { "build": "tsc", "test": "node --test dist/host.test.js" },
-  "dependencies": {
-    "@malloydata/malloy": "0.0.443",
-    "@malloydata/db-duckdb": "0.0.443"
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test dist/host.test.js",
+    "package": "npm run bundle && pkg dist-bundle/main.js --targets node24-linux-x64 --output ../build/malloy-host",
+    "bundle": "esbuild src/main.ts --bundle --platform=node --target=node24 --outfile=dist-bundle/main.js"
   },
-  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^24.0.0" }
+  "dependencies": {
+    "@malloydata/malloy": "0.0.443"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@yao-pkg/pkg": "^6.26.3",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.6.0"
+  },
+  "bin": "dist-bundle/main.js",
+  "pkg": {
+    "scripts": []
+  }
 }

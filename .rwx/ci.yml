@@ -1,0 +1,71 @@
+on:
+  github:
+    push:
+      init:
+        commit-sha: ${{ event.git.sha }}
+      if: ${{ event.git.branch == 'main' }}
+    pull_request:
+      init:
+        commit-sha: ${{ event.git.sha }}
+  cli:
+    init:
+      commit-sha: ${{ event.git.sha }}
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+tasks:
+  - key: code
+    call: git/clone 2.4.2
+    with:
+      repository: https://github.com/elviskahoro/malloy-mojo.git
+      ref: ${{ init.commit-sha }}
+      github-token: ${{ github['elviskahoro'].token }}
+
+  - key: node
+    call: nodejs/install 1.2.1
+    with:
+      node-version-file: .node-version
+
+  - key: uv-install
+    call: ${{ run.dir }}/packages/uv.yml
+
+  - key: gcc
+    run: |
+      sudo apt-get update -qq
+      sudo apt-get install -y -qq gcc
+
+  - key: host-deps
+    use: [code, node]
+    run: cd host && npm ci --no-fund --no-audit
+
+  - key: host-test
+    use: host-deps
+    run: cd host && npx tsc && npm test
+
+  # One self-contained binary: the compiler and its Node runtime are inside, so
+  # hosts that run it need no Node.
+  - key: host-binary
+    use: host-deps
+    run: |
+      mkdir -p build
+      cd host && npm run package
+
+  # Run the binary with no Node on PATH, on the model that exposed the dotted-name bug.
+  - key: host-smoke
+    use: host-binary
+    run: |
+      set -euo pipefail
+      req='{"id":1,"op":"compile","model":"source: c is duckdb.table('"'"'information_schema.columns'"'"')","query":"run: c -> {select: table_name}"}'
+      out="$(echo "$req" | env PATH=/usr/bin:/bin ./build/malloy-host)"
+      echo "$out"
+      echo "$out" | grep -q 'FROM information_schema.columns'
+
+  - key: mojo-build
+    use: [code, uv-install, gcc]
+    run: |
+      uv sync --frozen
+      mkdir -p build
+      uv run mojo build -I src service/main.mojo -o build/malloy-mojo-service
+      ./build/malloy-mojo-service

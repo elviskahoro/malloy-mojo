@@ -1,12 +1,12 @@
 import {SingleConnectionRuntime} from '@malloydata/malloy';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL, fileURLToPath} from 'node:url';
-import {DuckDBConnection} from '@malloydata/db-duckdb';
+import {SchemaConnection, TableSchema} from './schema_connection';
 
 export interface Request {
   id: number | string;
   op: 'init' | 'compile';
-  setup?: string[]; // init: DDL that creates stub tables so models can resolve schemas
+  tables?: Record<string, TableSchema>; // init: declared table schemas (nothing executes)
   model?: string; // compile: Malloy model text
   modelPath?: string; // compile: model file path (resolves its imports)
   query?: string; // compile: query text, e.g. "run: columns -> by_position"
@@ -15,12 +15,12 @@ export interface Request {
 export type Reply = {id: Request['id']; sql?: string; error?: string};
 
 export class Host {
-  private connection = new DuckDBConnection('duckdb', ':memory:');
+  private connection = new SchemaConnection('duckdb');
 
   async handle(req: Request): Promise<Reply> {
     try {
       if (req.op === 'init') {
-        for (const ddl of req.setup ?? []) await this.connection.runSQL(ddl);
+        this.connection.declare(req.tables ?? {});
         return {id: req.id};
       }
       if (req.op === 'compile') {

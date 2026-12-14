@@ -27,7 +27,7 @@ test('stub table from init compiles with aggregates', async () => {
   await host.handle({
     id: 1,
     op: 'init',
-    setup: ['create table emails(message_id varchar, direction varchar)'],
+    tables: {emails: {message_id: 'varchar', direction: 'varchar'}},
   });
   const r = await host.handle({
     id: 2,

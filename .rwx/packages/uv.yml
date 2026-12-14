@@ -1,0 +1,15 @@
+# Checksum-pinned uv installer: fails closed if the script at the versioned
+# URL ever changes. Shared by every run definition; bump the version and
+# checksum here only. No packaged uv/install leaf exists in the RWX catalog.
+package: true
+
+tasks:
+  - key: install
+    run: |
+      set -euo pipefail
+      script="$(mktemp)"
+      trap 'rm -f "${script}"' EXIT
+      curl -LsSf https://astral.sh/uv/0.11.13/install.sh -o "${script}"
+      echo "48cd5aca5d5671a3b3d5f61538cc8622e4434af63319115159990d8b0dd02416  ${script}" | sha256sum -c -
+      sh "${script}"
+      echo "$HOME/.local/bin" >> "$RWX_ENV/PATH"
