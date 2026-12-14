@@ -8,10 +8,12 @@ The PyPI `malloy` package bundles a 2024 compiler and has not been updated since
 
 ## Design
 
-- **Compiler**: the TypeScript compiler, built in CI from our `malloy-service` fork into a self-contained binary (the Node runtime is inside it). Node is a build-time dependency only.
-- **Service** (`service/`, Mojo): owns the compiler process, its lifecycle and the protocol with it.
-- **SDK** (`src/malloy/`, Mojo): `Runtime`, model loading, `get_sql`, and a `Connection` trait that answers the compiler's schema requests.
-- **Protocol**: the compiler asks the client for table schemas mid-compile, so it is bidirectional. Mojo has no gRPC, so the fork's service switches to newline-delimited JSON over stdio.
+- **Compiler**: upstream [`malloydata/malloy-cli`](https://github.com/malloydata/malloy-cli) (`@malloydata/cli`, built on the current `@malloydata/malloy`). We do not fork or wrap `malloy-service`, which is stale. The CLI is built into a single binary in CI (Node is a build-time dependency of upstream's binary only), so hosts need no Node. Updating Malloy means bumping the CLI version.
+- **SDK** (`src/malloy/`, Mojo): `Runtime`, model loading and `get_sql`, implemented by running `malloy-cli compile <model> "<query>" -j` and parsing its JSON.
+- **Service** (`service/`, Mojo): supervises CLI processes (a pool, to avoid per-compile startup) and serves compile requests.
+- **Python access**: for linear-inbox, decided in the roadmap issues.
+
+Checked: `malloy-cli compile table_columns.malloy "columns -> by_position"` compiles `duckdb.table('information_schema.columns')` to SQL with the unmodified model.
 
 ## Build
 
