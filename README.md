@@ -8,12 +8,15 @@ The PyPI `malloy` package bundles a 2024 compiler and has not been updated since
 
 ## Design
 
-- **Compiler**: upstream [`malloydata/malloy-cli`](https://github.com/malloydata/malloy-cli) (`@malloydata/cli`, built on the current `@malloydata/malloy`). We do not fork or wrap `malloy-service`, which is stale. The CLI is built into a single binary in CI (Node is a build-time dependency of upstream's binary only), so hosts need no Node. Updating Malloy means bumping the CLI version.
-- **SDK** (`src/malloy/`, Mojo): `Runtime`, model loading and `get_sql`, implemented by running `malloy-cli compile <model> "<query>" -j` and parsing its JSON.
-- **Service** (`service/`, Mojo): supervises CLI processes (a pool, to avoid per-compile startup) and serves compile requests.
-- **Python access**: for linear-inbox, decided in the roadmap issues.
+We own the whole stack except the compiler itself. No `malloy-cli`, no `malloy-service` fork.
 
-Checked: `malloy-cli compile table_columns.malloy "columns -> by_position"` compiles `duckdb.table('information_schema.columns')` to SQL with the unmodified model.
+- **Compiler**: the unmodified `@malloydata/malloy` npm package (current), pinned by version. Updating Malloy means bumping that version.
+- **Host** (`host/`, a few dozen lines of TypeScript, ours): loads the compiler, answers the compiler's schema lookups from connections we define, compiles a model plus a query to SQL and replies. Built in CI into one self-contained binary with the compiler inside (Node is a build-time dependency only; hosts need no Node). It is long-lived and event driven: it reads a request from stdin and writes the reply to stdout, with no polling.
+- **Service** (`service/`, Mojo): starts the host once, restarts it if it exits, and serves compile requests.
+- **SDK** (`src/malloy/`, Mojo): `Runtime`, model loading, `get_sql`, and a `Connection` trait.
+- **Python access**: decided in the roadmap issues.
+
+Why not `malloy-cli`: stub-table and connection handling, caching and process lifetime are the parts we need control of, and the CLI's config model is not ours.
 
 ## Build
 
