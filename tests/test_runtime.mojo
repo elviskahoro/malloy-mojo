@@ -1,3 +1,4 @@
+from std.ffi import external_call
 from malloy import Runtime
 
 
@@ -24,5 +25,11 @@ def main() raises:
     if not failed:
         raise Error("expected a compile error")
     _ = rt.get_sql("tests/models/table_columns.malloy", "columns -> by_position")
+
+    # kill the host: the next call restarts it and re-declares the tables
+    _ = external_call["kill", Int32](rt.host.pid, Int32(9))
+    sql = rt.get_sql("tests/models/emails.malloy", "emails -> { group_by: direction aggregate: n }")
+    if "COUNT(1)" not in sql:
+        raise Error("not restarted: " + sql)
     rt.close()
     print("ok")

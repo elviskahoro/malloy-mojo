@@ -10,6 +10,8 @@ struct Child(Movable):
     var pending: String  # bytes read past the last newline
 
     def __init__(out self, path: String) raises:
+        # Writing to a dead host must raise, not kill us with SIGPIPE.
+        _ = external_call["signal", Int](Int32(13), Int(1))
         var p1 = List[Int32](length=2, fill=0)
         var p2 = List[Int32](length=2, fill=0)
         if external_call["pipe", Int32](p1.unsafe_ptr()) != 0:

@@ -9,10 +9,14 @@ struct Runtime(Movable):
 
     var host: Child
     var next_id: Int
+    var host_path: String
+    var declared: List[String]  # init bodies, replayed if the host is restarted
 
     def __init__(out self, host_path: String) raises:
         self.host = Child(host_path)
         self.next_id = 0
+        self.host_path = host_path.copy()
+        self.declared = List[String]()
 
     def declare_table(mut self, name: String, columns: List[Tuple[String, String]]) raises:
         """Declare a table's schema (column name, DuckDB type); nothing executes."""
@@ -22,7 +26,9 @@ struct Runtime(Movable):
                 cols += ","
             cols += quote(columns[i][0]) + ":" + quote(columns[i][1])
         cols += "}"
-        _ = self._call('"op":"init","tables":{' + quote(name) + ":" + cols + "}")
+        var body = '"op":"init","tables":{' + quote(name) + ":" + cols + "}"
+        _ = self._call(body)
+        self.declared.append(body)
 
     def get_sql(mut self, model_path: String, query: String) raises -> String:
         """SQL for `query` (bare form, e.g. `columns -> by_position`) on a model file."""
@@ -40,10 +46,27 @@ struct Runtime(Movable):
             raise Error("host reply had no sql: " + reply)
         return sql.value()
 
-    def _call(mut self, body: String) raises -> String:
+    def _restart(mut self) raises:
+        """Replace a dead host with a fresh one and re-declare the tables."""
+        self.host.close()
+        self.host = Child(self.host_path)
+        for i in range(len(self.declared)):
+            var body = self.declared[i].copy()
+            _ = self._send(body)
+
+    def _send(mut self, body: String) raises -> String:
         self.next_id += 1
         self.host.write_line("{" + '"id":' + String(self.next_id) + "," + body + "}")
-        var reply = self.host.read_line()
+        return self.host.read_line()
+
+    def _call(mut self, body: String) raises -> String:
+        var reply: String
+        try:
+            reply = self._send(body)
+        except:
+            # The host died (crash or kill): restart it once and retry.
+            self._restart()
+            reply = self._send(body)
         var err = string_field(reply, "error")
         if err:
             raise Error(err.value())
