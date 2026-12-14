@@ -24,6 +24,7 @@ tasks:
       github-token: ${{ github['elviskahoro'].token }}
 
   - key: node
+    use: code
     call: nodejs/install 1.2.1
     with:
       node-version-file: .node-version
@@ -37,7 +38,7 @@ tasks:
       sudo apt-get install -y -qq gcc
 
   - key: host-deps
-    use: [code, node]
+    use: node
     run: cd host && npm ci --no-fund --no-audit
 
   - key: host-test
