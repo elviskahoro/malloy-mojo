@@ -4,7 +4,7 @@ from .json import quote, string_field
 from .process import Child
 
 
-struct Runtime(Movable):
+struct Runtime(Movable, Writable):
     """One long-lived host process; each call is one request and one reply."""
 
     var host: Child
@@ -17,6 +17,12 @@ struct Runtime(Movable):
         self.next_id = 0
         self.host_path = host_path.copy()
         self.declared = List[String]()
+
+    def write_repr_to(self, mut writer: Some[Writer]):
+        writer.write("malloy.Runtime")
+
+    def write_to(self, mut writer: Some[Writer]):
+        writer.write("malloy.Runtime(", self.host_path, ")")
 
     def declare_table(mut self, name: String, columns: List[Tuple[String, String]]) raises:
         """Declare a table's schema (column name, DuckDB type); nothing executes."""

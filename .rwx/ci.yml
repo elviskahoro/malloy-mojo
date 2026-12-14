@@ -80,3 +80,15 @@ tasks:
       out="$(env PATH="$PATH" uv run mojo run -I src tests/test_runtime.mojo 2>&1)"
       echo "$out"
       echo "$out" | grep -qx ok
+
+  # The Python extension: built with Mojo, imported by plain Python, compiling
+  # through the host binary.
+  - key: python-module
+    use: [host-binary, uv-install, gcc]
+    run: |
+      set -euo pipefail
+      uv sync --frozen
+      uv run mojo build -I src python/malloy_mojo.mojo --emit shared-lib -o build/malloy_mojo.so
+      out="$(uv run python tests/test_python_module.py 2>&1)"
+      echo "$out"
+      echo "$out" | grep -qx ok
