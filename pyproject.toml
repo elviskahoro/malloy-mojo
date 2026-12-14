@@ -1,0 +1,17 @@
+[project]
+name = "malloy-mojo"
+version = "0.0.0"
+description = "Malloy SDK and compile service in Mojo"
+requires-python = ">=3.12"
+dependencies = ["mojo==1.3.0rc1"]
+
+[[tool.uv.index]]
+name = "modular-nightly"
+url = "https://whl.modular.com/nightly/simple/"
+explicit = false
+
+[tool.uv.sources]
+mojo = { index = "modular-nightly" }
+
+[tool.uv]
+prerelease = "allow"
